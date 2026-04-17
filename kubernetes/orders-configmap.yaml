@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-config
+data:
+  mongodb.url: "mongodb://mongodb:27017"
+  rabbitmq.url: "amqp://guest:guest@rabbitmq:5672"
+  products.service.url: "http://products-service:3001"
+  port: "3002"

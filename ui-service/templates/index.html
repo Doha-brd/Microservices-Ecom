@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <!-- CSS Fallback for critical layout -->
+    <style>
+        body { background-color: #0f172a; color: white; font-family: sans-serif; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .glass { background: rgba(15, 23, 42, 0.6); padding: 20px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .btn-primary { background: #6366f1; color: white; padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer; }
+    </style>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="background: var(--primary); padding: 0.5rem; border-radius: 0.5rem;">
+                    <svg width="24" height="24" fill="white" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+                </div>
+                <h1 style="margin-bottom: 0;">Cloud Dashboard</h1>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('productModal')">Add Product</button>
+        </header>
+
+        <section>
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 2rem;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
+                <h2 style="margin-bottom: 0;">Product Catalog</h2>
+            </div>
+            <div class="grid">
+                {% for product in products %}
+                <div class="glass product-card">
+                    <h3>{{ product.name }}</h3>
+                    <div class="price">${{ product.price }}</div>
+                    <div class="stock">
+                        <span class="stock-indicator {% if product.stock > 10 %}stock-ok{% elif product.stock > 0 %}stock-low{% else %}stock-empty{% endif %}"></span>
+                        {{ product.stock }} in stock
+                    </div>
+                    <button class="btn btn-primary" onclick="openOrderModal('{{ product.id }}', '{{ product.name }}', {{ product.stock }})" {% if product.stock <= 0 %}disabled style="opacity: 0.5; cursor: not-allowed;"{% endif %}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
+                        {% if product.stock > 0 %}Order Now{% else %}Out of Stock{% endif %}
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="glass" style="padding: 0; overflow: hidden; border-color: rgba(99, 102, 241, 0.2);">
+            <div style="padding: 2.5rem 2.5rem 1.5rem 2.5rem; display: flex; align-items: center; gap: 0.75rem;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3"></path><path d="M21 12v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3"></path><path d="M2 8h20"></path><path d="M2 12h20"></path></svg>
+                <h2 style="margin-bottom: 0;">Order History</h2>
+            </div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Product</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td style="font-family: monospace; color: var(--primary); font-weight: 600;">{{ order.order_id }}</td>
+                            <td>{{ order.customer_email }}</td>
+                            <td>
+                                <div style="font-weight: 600;">{{ order.product_name }}</div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">Quantity: {{ order.quantity }}</div>
+                            </td>
+                            <td style="font-weight: 800; color: white;">${{ "%.2f"|format(order.total_price) }}</td>
+                            <td>
+                                <span class="badge badge-success">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    Confirmed
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if not orders %}
+                <div style="padding: 4rem; text-align: center; color: var(--text-muted);">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 1rem; opacity: 0.5;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <p>No orders found yet. Start by ordering a product!</p>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div id="productModal" class="modal">
+        <div class="glass modal-content">
+            <h2>Add New Product</h2>
+            <form action="/add-product" method="post">
+                <input type="text" name="name" placeholder="Product Name" required>
+                <input type="number" step="0.01" name="price" placeholder="Price" required>
+                <input type="number" name="stock" placeholder="Initial Stock" required>
+                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                    <button type="button" class="btn" style="flex: 1; background: rgba(255,255,255,0.1);" onclick="closeModal('productModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Order Modal -->
+    <div id="orderModal" class="modal">
+        <div class="glass modal-content">
+            <h2 id="orderTitle">Place Order</h2>
+            <form action="/create-order" method="post">
+                <input type="hidden" name="product_id" id="orderProductId">
+                <input type="email" name="customer_email" placeholder="Your Email" required>
+                <input type="number" name="quantity" id="orderQuantity" placeholder="Quantity" min="1" required>
+                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                    <button type="button" class="btn" style="flex: 1; background: rgba(255,255,255,0.1);" onclick="closeModal('orderModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Confirm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+        function openOrderModal(id, name, stock) {
+            document.getElementById('orderTitle').innerText = 'Order ' + name;
+            document.getElementById('orderProductId').value = id;
+            document.getElementById('orderQuantity').max = stock;
+            openModal('orderModal');
+        }
+        // Close modals on click outside
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+        }
+    </script>
+</body>
+</html>
